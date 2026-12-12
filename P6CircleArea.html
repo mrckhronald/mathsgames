@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圓面積公式是怎樣來？</title>
+<style>
+  :root { --bg:#070d18; --panel:#0f1a2c; --line:#1f3a5c; --glow:#38bdf8; --ink:#e2ecf8; --mut:#8ea6c4; --red:#ff5c5c; --green:#3ddc84; --orange:#fb923c; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif; color:var(--ink); background-color:var(--bg);
+    background-image:linear-gradient(rgba(56,189,248,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.07) 1px,transparent 1px); background-size:32px 32px; }
+  header { background:linear-gradient(180deg,#0c2340,#0a1628); border-bottom:1px solid var(--glow); box-shadow:0 0 24px rgba(56,189,248,.25); padding:18px 20px; text-align:center; }
+  header h1 { margin:0; font-size:26px; color:#e0f2fe; letter-spacing:1px; }
+  header p { margin:6px 0 0; font-size:14px; color:var(--mut); }
+  main { max-width:960px; margin:18px auto; padding:0 14px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .label { font-weight:bold; margin-bottom:8px; color:#7dd3fc; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .nbtn { border:2px solid var(--glow); background:transparent; color:var(--glow); padding:10px 18px; border-radius:10px; font-size:17px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .nbtn.on { background:var(--glow); color:#06121f; box-shadow:0 0 14px rgba(56,189,248,.6); }
+  .go { border:none; background:var(--orange); color:#1a0d00; padding:12px 24px; border-radius:10px; font-size:18px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .go:disabled { opacity:.5; cursor:default; }
+  .tip { position:absolute; top:10px; right:12px; z-index:2; display:flex; align-items:center; gap:6px; padding:6px 12px; background:rgba(15,26,44,.9); border:1px solid var(--glow); border-radius:20px; font-size:15px; font-weight:bold; color:#7dd3fc; cursor:pointer; user-select:none; }
+  .tip input { width:18px; height:18px; accent-color:var(--glow); cursor:pointer; }
+  .stage { position:relative; background:#060d1a; border:1px solid var(--line); border-radius:12px; margin-top:12px; box-shadow:0 0 18px rgba(56,189,248,.12) inset; }
+  canvas { width:100%; display:block; }
+  .slider-row { display:flex; align-items:center; gap:12px; margin-top:12px; font-weight:bold; }
+  .slider-row input { flex:1; height:28px; accent-color:var(--glow); }
+  .hint { font-size:14px; color:var(--mut); margin-top:4px; }
+  .legend { display:flex; gap:22px; flex-wrap:wrap; margin-top:10px; font-size:16px; font-weight:bold; }
+  .legend i { display:inline-block; width:30px; height:6px; border-radius:3px; margin-right:8px; vertical-align:middle; }
+  .msg { font-size:18px; line-height:1.6; min-height:56px; }
+  .msg b { color:#fbbf24; }
+  .qwrap { border-top:1px dashed var(--line); padding:10px 0; animation:pop .4s ease; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none; } }
+  .qrow { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .q { font-size:20px; line-height:2.2; margin:0; }
+  .sel { font-size:18px; padding:6px 8px; border:2px solid #4a6485; border-radius:8px; background:#0a1424; color:var(--ink); font-family:inherit; }
+  .sel.good { border-color:var(--green); background:#0b2a1a; }
+  .sel.bad { border-color:var(--red); background:#2a1010; }
+  .chk { border:2px solid var(--glow); background:transparent; color:var(--glow); padding:8px 18px; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .chk:hover:not(:disabled) { background:var(--glow); color:#06121f; }
+  .chk:disabled { border-color:var(--green); color:var(--green); cursor:default; }
+  .fb { font-size:16px; font-weight:bold; min-height:22px; color:var(--mut); }
+  .fb.good { color:var(--green); } .fb.bad { color:var(--red); }
+  .final { font-size:20px; font-weight:bold; color:var(--green); margin-top:8px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { .qwrap { animation:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>圓面積公式是怎樣來？</h1>
+  <p>小六 · 度量範疇　試試將圓形切得愈來愈多份，看看會發生甚麼事！</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="label">第一步：選擇把圓形切成多少等份</div>
+    <div class="row" id="nrow">
+      <button class="nbtn on" data-n="4">4 等份</button>
+      <button class="nbtn" data-n="8">8 等份</button>
+      <button class="nbtn" data-n="12">12 等份</button>
+      <button class="nbtn" data-n="32">32 等份</button>
+      <button class="nbtn" data-n="64">64 等份</button>
+      <button class="nbtn" data-n="360">無限多份 ∞</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="margin-bottom:10px">
+      <button class="go" id="go">自動播放 ▶</button>
+    </div>
+    <div class="stage"><label class="tip"><input type="checkbox" id="tipchk"> 顯示提示</label><canvas id="cv" width="900" height="400"></canvas></div>
+    <div class="slider-row"><span>圓形</span><input type="range" id="prog" min="0" max="1000" value="0" aria-label="圓形變長方形的進度"><span id="endlbl">？</span></div>
+    <div class="fb" id="endfb"></div>
+    <div class="hint">第二步：自己拉動進度條，慢慢睇圓形點變成長方形（亦可以按「自動播放」）</div>
+    <div class="legend"><span><i style="background:#ff5c5c"></i>紅線 ＝ 圓周（弧線）</span><span><i style="background:#3ddc84"></i>綠線 ＝ 半徑</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel quiz">
+    <div class="label">第三步：一題一題答，找出圓面積公式</div>
+  <div class="qwrap" id="qa1">
+      <div class="qrow"><p class="q">長方形的<b>長</b> ＝ <select class="sel" data-opts="直徑,半徑,圓周,圓面積"></select> 的一半</p><button class="chk" data-q="1">檢查答案</button></div>
+      <div class="fb" id="fb1"></div>
+    </div>
+  <div class="qwrap" id="qa2" hidden>
+      <div class="qrow"><p class="q">長方形的<b>闊</b> ＝ <select class="sel" data-opts="直徑,半徑,圓周,圓周的一半"></select></p><button class="chk" data-q="2">檢查答案</button></div>
+      <div class="fb" id="fb2"></div>
+    </div>
+  <div class="qwrap" id="qa3" hidden>
+      <div class="qrow"><p class="q">所以，圓形的面積是：<select class="sel" data-opts="π × 半徑 × 半徑,π × 直徑 × 直徑,2 × π × 半徑,π × 半徑,圓周 × 直徑"></select></p><button class="chk" data-q="3">檢查答案</button></div>
+      <div class="fb" id="fb3"></div>
+    </div>
+    <div class="final" id="final"></div>
+  </div>
+</main>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, R = 120, CX = W/2, CY = H/2;
+let N = 4, t = 0, anim = null;
+
+function ease(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+
+function sector(ax, ay, dir, th, e){
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.arc(ax, ay, R, dir-th/2, dir+th/2);
+  ctx.closePath();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const th = 2*Math.PI/N;
+  const stride = R*Math.sin(th/2), h = R*Math.cos(th/2); // 邊貼邊：相鄰扇形的半徑邊完全重疊
+  const totalW = (N+1)*stride;
+  const x0 = CX - totalW/2, yTop = CY - h/2;
+  const e = ease(t);
+  const items=[];
+  for(let j=0;j<N;j++){
+    const up = j%2===0;
+    const phiC2 = -Math.PI/2 + (j+0.5)*th;
+    let target = up ? Math.PI/2 : -Math.PI/2;
+    target += 2*Math.PI*Math.round((phiC2-target)/(2*Math.PI));
+    const ax1 = x0 + stride*(j+1), ay1 = up ? yTop : yTop+h;
+    const ax = CX + (ax1-CX)*e, ay = CY + (ay1-CY)*e;
+    const dir = phiC2 + (target-phiC2)*e;
+    items.push([ax,ay,dir]);
+    sector(ax, ay, dir, th, e);
+    ctx.fillStyle = j%2===0 ? '#2a5fa8' : '#a8622a';
+    ctx.fill();
+  }
+  ctx.lineCap='round';
+  // 綠色：半徑（份數太多時只顯示一條）
+  ctx.strokeStyle='#3ddc84'; ctx.lineWidth = N<=32 ? 4 : 3;
+  items.forEach(([ax,ay,dir],j)=>{
+    if(N>64 && j>0) return;
+    const ends = (N>64) ? [dir-th/2] : [dir-th/2, dir+th/2];
+    ends.forEach(a=>{ ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(ax+R*Math.cos(a), ay+R*Math.sin(a)); ctx.stroke(); });
+  });
+  // 紅色：圓周（弧線）
+  ctx.strokeStyle='#ff5c5c'; ctx.lineWidth = N<=64 ? 5 : 3;
+  items.forEach(([ax,ay,dir])=>{ ctx.beginPath(); ctx.arc(ax,ay,R,dir-th/2,dir+th/2); ctx.stroke(); });
+  if(t>=1 && document.getElementById('tipchk').checked) annotate(x0, stride, h, yTop);
+}
+
+function annotate(x0, stride, h, yTop){
+  const xs = x0, xe = x0 + N*stride;
+  ctx.strokeStyle='#ff5c5c'; ctx.fillStyle='#ff5c5c'; ctx.lineWidth=3; ctx.font='bold 18px sans-serif'; ctx.textAlign='center';
+  const yl = yTop + R + 28;
+  ctx.beginPath(); ctx.moveTo(xs,yl); ctx.lineTo(xe,yl); ctx.moveTo(xs,yl-6); ctx.lineTo(xs,yl+6); ctx.moveTo(xe,yl-6); ctx.lineTo(xe,yl+6); ctx.stroke();
+  ctx.fillText('長 ≈ 圓周的一半 = π × r', (xs+xe)/2, yl+24);
+  const xw = xs - 16;
+  ctx.strokeStyle='#3ddc84'; ctx.fillStyle='#3ddc84';
+  ctx.beginPath(); ctx.moveTo(xw,yTop); ctx.lineTo(xw,yTop+h); ctx.moveTo(xw-6,yTop); ctx.lineTo(xw+6,yTop); ctx.moveTo(xw-6,yTop+h); ctx.lineTo(xw+6,yTop+h); ctx.stroke();
+  ctx.textAlign='right'; ctx.fillText('闊 ≈ r', xw-10, yTop+h/2+6);
+}
+
+const prog = document.getElementById('prog');
+function play(){
+  if(anim) cancelAnimationFrame(anim);
+  const from = t>=1 ? 0 : t, start = performance.now(), dur = 2200*(1-from);
+  document.getElementById('go').disabled = true;
+  (function step(now){
+    const k = Math.min(1,(now-start)/dur);
+    t = from + (1-from)*k; prog.value = t*1000; draw(); updateMsg();
+    if(k<1) anim = requestAnimationFrame(step);
+    else document.getElementById('go').disabled=false;
+  })(start);
+}
+function updateMsg(){
+  if(t<=0) showMsg(false);
+  else if(t<1) document.getElementById('msg').innerHTML = '圓形正在拆開重組中⋯⋯繼續拉動進度條，留意形狀點變。';
+  else showMsg(true);
+}
+
+let endAnswered = false;
+function showMsg(done){
+  const m = document.getElementById('msg');
+  const names = {4:'4',8:'8',12:'12',32:'32',64:'64',360:'無限多'};
+  if(!done){ m.innerHTML = `已將圓形切成 <b>${names[N]}</b> 份，拉動進度條，看看會變成甚麼形狀。`; return; }
+  const txt = {
+    4:'只有 4 份，重組後的圖形上下兩邊仍然好彎，似波浪咁。',
+    8:'8 份啦！形狀開始平直啲，不過上下兩邊仍然有明顯嘅波浪。',
+    12:'12 份，波浪細咗好多。再切多啲會點？',
+    32:'32 份，上下兩邊幾乎係直線。你覺得圖形愈來愈似咩？',
+    64:'64 份，邊緣已經非常平滑。試試揀「無限多份」睇下最後結果！',
+    360:'切成<b>無限多份</b>，每份窄到好似一條線。你覺得重組出嚟係咩形狀？喺進度條右邊揀答案！'
+  };
+  m.innerHTML = (N===360 && endAnswered)
+    ? '果然係<b>長方形</b>！跟住完成下面嘅題目，睇下圓面積公式點嚟。'
+    : txt[N];
+}
+
+function setN(n){ N=n; t=0; if(anim) cancelAnimationFrame(anim); document.getElementById('go').disabled=false; prog.value=0; endAnswered=false; resetEnd(); showMsg(false); draw(); }
+
+document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nbtn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); setN(+b.dataset.n);
+});
+document.getElementById('go').onclick = play;
+document.getElementById('tipchk').onchange = draw;
+prog.oninput = ()=>{ if(anim) cancelAnimationFrame(anim); document.getElementById('go').disabled=false; t=prog.value/1000; draw(); updateMsg(); };
+
+// ---- 逐題作答 ----
+const QA = {
+  1:{ans:'圓周', ok:'啱！長方形上下兩邊的紅線，各是圓周的一半。', hint:'提示：留意紅線，上下兩邊的弧線拼起來，各是圓的哪一部分？'},
+  2:{ans:'半徑', ok:'啱！綠線就是半徑。', hint:'提示：留意綠線，它是圓心到圓周的距離。'},
+  3:{ans:'π × 半徑 × 半徑', ok:'圓面積 ＝ 長 × 闊 ＝ （π × 半徑） × 半徑。', hint:'提示：圓面積 ＝ 長方形面積 ＝ 長 × 闊。長 ＝ 圓周的一半 ＝ π × 半徑，闊 ＝ 半徑。'}
+};
+document.querySelectorAll('.sel').forEach(sl=>{
+  sl.innerHTML = '<option value="">— 選擇 —</option>' + sl.dataset.opts.split(',').map(o=>`<option>${o}</option>`).join('');
+  sl.onchange = ()=>{ sl.className='sel'; };
+});
+document.querySelectorAll('.chk').forEach(btn=>btn.onclick=()=>{
+  const q = +btn.dataset.q, sl = document.querySelector('#qa'+q+' .sel'), fb = document.getElementById('fb'+q);
+  if(!sl.value){ fb.className='fb'; fb.textContent='請先揀一個答案，再按「檢查答案」。'; return; }
+  if(sl.value===QA[q].ans){
+    sl.className='sel good'; sl.disabled=true; btn.disabled=true; btn.textContent='✔ 完成';
+    fb.className='fb good'; fb.textContent='✔ '+QA[q].ok;
+    const next = document.getElementById('qa'+(q+1));
+    if(next) next.hidden = false;
+    else document.getElementById('final').textContent = '🎉 全部答啱！圓面積 ＝ π × 半徑 × 半徑';
+  } else {
+    sl.className='sel bad'; fb.className='fb bad'; fb.textContent='✘ '+QA[q].hint;
+  }
+});
+
+const endlbl = document.getElementById('endlbl'), endfb = document.getElementById('endfb');
+function resetEnd(){
+  endfb.textContent=''; endfb.className='fb';
+  if(N!==360){ endlbl.textContent='？'; return; }
+  endlbl.innerHTML = '<select class="sel" id="endsel" aria-label="這是甚麼形狀"><option value="">？ 選擇</option><option>長方形</option><option>正方形</option><option>三角形</option><option>平行四邊形</option></select>';
+  document.getElementById('endsel').onchange = function(){
+    if(!this.value){ this.className='sel'; endfb.textContent=''; return; }
+    if(this.value==='長方形'){
+      this.className='sel good'; this.disabled=true; endAnswered=true;
+      endfb.className='fb good'; endfb.textContent='✔ 啱！切成無限多份，圓形就變成長方形！';
+      updateMsg();
+    } else {
+      this.className='sel bad'; endfb.className='fb bad';
+      endfb.textContent='✘ 再睇睇圖形：上下兩邊係咪平直？四隻角係咪都係直角？長同闊一樣長嗎？';
+    }
+  };
+}
+setN(4);
+</script>
+</body>
+</html>
